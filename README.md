@@ -14,6 +14,19 @@ Three 10-second scenes, same characters in all of them, dialogue generated with 
 
 ---
 
+## Tested on
+
+| Component | Spec |
+|---|---|
+| CPU | Intel Core i3-12100F (4 cores / 8 threads, 12th gen) |
+| GPU | NVIDIA GeForce RTX 5060, 8 GB VRAM |
+| RAM | 32 GB |
+| OS | CachyOS Linux, NVIDIA driver 620.73.04 |
+| ComfyUI | 0.42.0, Python 3.13 |
+
+All timings in this README were measured on this machine. Models live on an NVMe
+SSD and are streamed during sampling; swap is zram (RAM-backed), not disk.
+
 ## What it does
 
 - **MSR** encodes a reference portrait as tokens inside the video latent, so the two characters keep their identity across separate scenes.
