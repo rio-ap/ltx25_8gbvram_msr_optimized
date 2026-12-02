@@ -339,6 +339,33 @@
             "name": "seed"
           },
           "link": null
+        },
+        {
+          "label": "Scene 1 duration (s)",
+          "name": "duration1",
+          "type": "INT",
+          "widget": {
+            "name": "duration1"
+          },
+          "link": null
+        },
+        {
+          "label": "Scene 2 duration (s)",
+          "name": "duration2",
+          "type": "INT",
+          "widget": {
+            "name": "duration2"
+          },
+          "link": null
+        },
+        {
+          "label": "Scene 3 duration (s)",
+          "name": "duration3",
+          "type": "INT",
+          "widget": {
+            "name": "duration3"
+          },
+          "link": null
         }
       ],
       "outputs": [
@@ -360,14 +387,20 @@
         "Image 1 shows the man and the woman. They sit across from each other in a warm\ncafe, coffee cups on the wooden table, soft window light, quiet interior. The\nman says in a low voice: \"I've been thinking about what you said.\" She looks\nup: \"And?\" He pauses, then: \"You were right.\" Camera slowly pushes in.\nAudio: quiet cafe murmur, cups clinking, rain against the window.\nCinematic, photorealistic.",
         "Image 1 shows the man and the woman. They stand on a rooftop at sunset, the\ncity skyline behind them, warm orange light, wind moving her hair and coat.\nShe says softly: \"One more minute.\" He answers: \"We can stay as long as you\nwant.\" Camera holds a wide shot.\nAudio: wind over the rooftops, distant traffic, a faint siren far away.\nCinematic, photorealistic.",
         "blurry, low quality, low resolution, distorted faces, deformed hands,\nextra fingers, extra limbs, merged bodies, duplicate people,\nflickering, jittery motion, warped perspective,\ntext, watermark, subtitles, cartoon, 3d render, cgi, plastic skin",
-        45
+        45,
+        10,
+        10,
+        10
       ],
       "widgets_values_named": {
         "prompt1": "Image 1 shows the man and the woman. They walk close together along a\nrain-soaked city street at night, neon signs reflecting on the wet pavement,\nstrangers with umbrellas passing. The woman says in a soft, slightly hoarse\nvoice: \"We're late.\" The man answers quietly: \"Then stop walking so slowly.\"\nCamera tracks beside them.\nAudio: rain hiss, wet footsteps, distant traffic, low city hum.\nCinematic, photorealistic.",
         "prompt2": "Image 1 shows the man and the woman. They sit across from each other in a warm\ncafe, coffee cups on the wooden table, soft window light, quiet interior. The\nman says in a low voice: \"I've been thinking about what you said.\" She looks\nup: \"And?\" He pauses, then: \"You were right.\" Camera slowly pushes in.\nAudio: quiet cafe murmur, cups clinking, rain against the window.\nCinematic, photorealistic.",
         "prompt3": "Image 1 shows the man and the woman. They stand on a rooftop at sunset, the\ncity skyline behind them, warm orange light, wind moving her hair and coat.\nShe says softly: \"One more minute.\" He answers: \"We can stay as long as you\nwant.\" Camera holds a wide shot.\nAudio: wind over the rooftops, distant traffic, a faint siren far away.\nCinematic, photorealistic.",
         "negative": "blurry, low quality, low resolution, distorted faces, deformed hands,\nextra fingers, extra limbs, merged bodies, duplicate people,\nflickering, jittery motion, warped perspective,\ntext, watermark, subtitles, cartoon, 3d render, cgi, plastic skin",
-        "seed": 45
+        "seed": 45,
+        "duration1": 10,
+        "duration2": 10,
+        "duration3": 10
       }
     },
     {
@@ -474,7 +507,7 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "# LTX 2.5 MSR - 3-scene story (30 s)\n\nLTX 2.5 MSR (Multiple-Subject-Reference) story video: 3 scenes x 10 s = 30 s,\n1152x640, on 8 GB VRAM / 32 GB RAM.\n\n## Requires\n\n- `ComfyUI-LTX2.5-MSR` node pack in `custom_nodes/`\n- `LTX-2.5-Licon-MSR-V2.safetensors` in `models/loras/ltx2.5/`\n- LTX 2.5 int8 transformer + int8 Gemma encoder + conv video VAE + audio VAE + latent x2 upscaler\n\nThe LoRA patches the int8-convrot transformer correctly; no Q4 GGUF needed.\n\n## Use\n\n1. **Scene keyframes** - one image per scene.\n2. **Reference image** - a neutral portrait of the subject. Do NOT use a scene image:\n   MSR references its background too, and it will leak into every scene.\n3. **Prompt per scene** - start with \"Image 1 shows ...\" so the MSR slot resolves, and keep the\n   character description identical across scenes. Keep dialogue to 1-2 short lines per scene.\n4. **Negative prompt** - ignored while `video_cfg = 1.0` (see below). Harmless to leave.\n5. **Seed** - one value drives every scene.\n\nEverything except the items below lives inside the subgraph - double click it only\nif you want to change advanced settings.\n\n## How it works\n\n- The reference image goes to `pic1` on the MSR guide, applied at both stages.\n- Scene N starts at the previous scene's last frame and ends at keyframe N+1.\n  The last scene ends free.\n- Stage 1: 576x320, 8 steps -> latent x2 -> stage 2: 1152x640, 3 steps.\n- Audio is decoded per scene, so dialogue and effects stay in the final video.\n\n## Measured\n\n30 s clip: about 8 min total on my hardware.\n\n## Known behaviour\n\n- **Scene joins are cuts.** MSR conditioning overrides the `LTXVAddGuide` first-frame pin\n  (tested both orders: 12-17 dB vs 34 dB without MSR). Crossfade in post if unwanted.\n- **Audio is one mixed track** - voice, effects and ambience together. No stems.\n- **Negative prompt is inert** at `video_cfg = audio_cfg = 1.0`: CFG at 1.0 cancels the\n  uncond branch. Raise both to ~1.4 if you want negatives to act, and expect a harsher look.\n- **Stage-2 MSR guide must receive the original conditioning.** Feeding the output of\n  `LTXVCropGuides` crashes with `guide_attention_entries ... NoneType`.\n"
+        "# LTX 2.5 MSR - 3-scene story (30 s)\n\nLTX 2.5 MSR (Multiple-Subject-Reference) story video: 3 scenes with adjustable per-scene duration (default 10 s each),\n1152x640, on 8 GB VRAM / 32 GB RAM.\n\n## Requires\n\n- `ComfyUI-LTX2.5-MSR` node pack in `custom_nodes/`\n- `LTX-2.5-Licon-MSR-V2.safetensors` in `models/loras/ltx2.5/`\n- LTX 2.5 int8 transformer + int8 Gemma encoder + conv video VAE + audio VAE + latent x2 upscaler\n\nThe LoRA patches the int8-convrot transformer correctly; no Q4 GGUF needed.\n\n## Use\n\n1. **Scene keyframes** - one image per scene.\n2. **Reference image** - a neutral portrait of the subject. Do NOT use a scene image:\n   MSR references its background too, and it will leak into every scene.\n3. **Prompt per scene** - start with \"Image 1 shows ...\" so the MSR slot resolves, and keep the\n   character description identical across scenes. Keep dialogue to 1-2 short lines per scene.\n4. **Negative prompt** - ignored while `video_cfg = 1.0` (see below). Harmless to leave.\n5. **Seed** - one value drives every scene.\n\nEverything except the items below lives inside the subgraph - double click it only\nif you want to change advanced settings.\n\n## How it works\n\n- The reference image goes to `pic1` on the MSR guide, applied at both stages.\n- Scene N starts at the previous scene's last frame and ends at keyframe N+1.\n  The last scene ends free.\n- Stage 1: 576x320, 8 steps -> latent x2 -> stage 2: 1152x640, 3 steps.\n- Audio is decoded per scene, so dialogue and effects stay in the final video.\n\n## Measured\n\n30 s clip: about 8 min total on my hardware.\n\n## Known behaviour\n\n- **Scene joins are cuts.** MSR conditioning overrides the `LTXVAddGuide` first-frame pin\n  (tested both orders: 12-17 dB vs 34 dB without MSR). Crossfade in post if unwanted.\n- **Audio is one mixed track** - voice, effects and ambience together. No stems.\n- **Negative prompt is inert** at `video_cfg = audio_cfg = 1.0`: CFG at 1.0 cancels the\n  uncond branch. Raise both to ~1.4 if you want negatives to act, and expect a harsher look.\n- **Stage-2 MSR guide must receive the original conditioning.** Feeding the output of\n  `LTXVCropGuides` crashes with `guide_attention_entries ... NoneType`.\n"
       ],
       "widgets_values_named": {
         "text": "# LTX 2.5 MSR - 3-scene story (30 s)\n\nLTX 2.5 MSR (Multiple-Subject-Reference) story video: 3 scenes x 10 s = 30 s,\n1152x640, on 8 GB VRAM / 32 GB RAM.\n\n## Requires\n\n- `ComfyUI-LTX2.5-MSR` node pack in `custom_nodes/`\n- `LTX-2.5-Licon-MSR-V2.safetensors` in `models/loras/ltx2.5/`\n- LTX 2.5 int8 transformer + int8 Gemma encoder + conv video VAE + audio VAE + latent x2 upscaler\n\nThe LoRA patches the int8-convrot transformer correctly; no Q4 GGUF needed.\n\n## Use\n\n1. **Scene keyframes** - one image per scene.\n2. **Reference image** - a neutral portrait of the subject. Do NOT use a scene image:\n   MSR references its background too, and it will leak into every scene.\n3. **Prompt per scene** - start with \"Image 1 shows ...\" so the MSR slot resolves, and keep the\n   character description identical across scenes. Keep dialogue to 1-2 short lines per scene.\n4. **Negative prompt** - ignored while `video_cfg = 1.0` (see below). Harmless to leave.\n5. **Seed** - one value drives every scene.\n\nEverything except the items below lives inside the subgraph - double click it only\nif you want to change advanced settings.\n\n## How it works\n\n- The reference image goes to `pic1` on the MSR guide, applied at both stages.\n- Scene N starts at the previous scene's last frame and ends at keyframe N+1.\n  The last scene ends free.\n- Stage 1: 576x320, 8 steps -> latent x2 -> stage 2: 1152x640, 3 steps.\n- Audio is decoded per scene, so dialogue and effects stay in the final video.\n\n## Measured\n\n30 s clip: about 8 min total on my hardware.\n\n## Known behaviour\n\n- **Scene joins are cuts.** MSR conditioning overrides the `LTXVAddGuide` first-frame pin\n  (tested both orders: 12-17 dB vs 34 dB without MSR). Crossfade in post if unwanted.\n- **Audio is one mixed track** - voice, effects and ambience together. No stems.\n- **Negative prompt is inert** at `video_cfg = audio_cfg = 1.0`: CFG at 1.0 cancels the\n  uncond branch. Raise both to ~1.4 if you want negatives to act, and expect a harsher look.\n- **Stage-2 MSR guide must receive the original conditioning.** Feeding the output of\n  `LTXVCropGuides` crashes with `guide_attention_entries ... NoneType`.\n"
@@ -684,6 +717,50 @@
             "pos": [
               -1043.6665615645247,
               173.51041387924192
+            ]
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "name": "duration1",
+            "type": "INT",
+            "linkIds": [
+              225,
+              226,
+              227
+            ],
+            "label": "Scene 1 duration (s)",
+            "pos": [
+              -820,
+              505
+            ]
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000002",
+            "name": "duration2",
+            "type": "INT",
+            "linkIds": [
+              229,
+              230,
+              231
+            ],
+            "label": "Scene 2 duration (s)",
+            "pos": [
+              -820,
+              550
+            ]
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000003",
+            "name": "duration3",
+            "type": "INT",
+            "linkIds": [
+              233,
+              234
+            ],
+            "label": "Scene 3 duration (s)",
+            "pos": [
+              -820,
+              595
             ]
           }
         ],
@@ -1292,7 +1369,7 @@
                 "widget": {
                   "name": "length"
                 },
-                "link": null
+                "link": 225
               },
               {
                 "localized_name": "batch_size",
@@ -1359,7 +1436,7 @@
                 "widget": {
                   "name": "frames_number"
                 },
-                "link": null
+                "link": 226
               },
               {
                 "localized_name": "frame_rate",
@@ -3165,7 +3242,7 @@
                 "widget": {
                   "name": "batch_index"
                 },
-                "link": null
+                "link": 228
               },
               {
                 "localized_name": "length",
@@ -3360,7 +3437,7 @@
                 "widget": {
                   "name": "length"
                 },
-                "link": null
+                "link": 229
               },
               {
                 "localized_name": "batch_size",
@@ -3427,7 +3504,7 @@
                 "widget": {
                   "name": "frames_number"
                 },
-                "link": null
+                "link": 230
               },
               {
                 "localized_name": "frame_rate",
@@ -5233,7 +5310,7 @@
                 "widget": {
                   "name": "batch_index"
                 },
-                "link": null
+                "link": 232
               },
               {
                 "localized_name": "length",
@@ -5428,7 +5505,7 @@
                 "widget": {
                   "name": "length"
                 },
-                "link": null
+                "link": 233
               },
               {
                 "localized_name": "batch_size",
@@ -5495,7 +5572,7 @@
                 "widget": {
                   "name": "frames_number"
                 },
-                "link": null
+                "link": 234
               },
               {
                 "localized_name": "frame_rate",
@@ -7254,13 +7331,143 @@
             "title": "MSR 3-scene notes",
             "properties": {},
             "widgets_values": [
-              "# LTX 2.5 MSR - 3-scene story (30 s)\n\nLTX 2.5 MSR (Multiple-Subject-Reference) story video: 3 scenes x 10 s = 30 s,\n1152x640, on 8 GB VRAM / 32 GB RAM.\n\n## Requires\n\n- `ComfyUI-LTX2.5-MSR` node pack in `custom_nodes/`\n- `LTX-2.5-Licon-MSR-V2.safetensors` in `models/loras/ltx2.5/`\n- LTX 2.5 int8 transformer + int8 Gemma encoder + conv video VAE + audio VAE + latent x2 upscaler\n\nThe LoRA patches the int8-convrot transformer correctly; no Q4 GGUF needed.\n\n## Use\n\n1. **Scene keyframes** - one image per scene.\n2. **Reference image** - a neutral portrait of the subject. Do NOT use a scene image:\n   MSR references its background too, and it will leak into every scene.\n3. **Prompt per scene** - start with \"Image 1 shows ...\" so the MSR slot resolves, and keep the\n   character description identical across scenes. Keep dialogue to 1-2 short lines per scene.\n4. **Negative prompt** - ignored while `video_cfg = 1.0` (see below). Harmless to leave.\n5. **Seed** - one value drives every scene.\n\nEverything except the items below lives inside the subgraph - double click it only\nif you want to change advanced settings.\n\n## How it works\n\n- The reference image goes to `pic1` on the MSR guide, applied at both stages.\n- Scene N starts at the previous scene's last frame and ends at keyframe N+1.\n  The last scene ends free.\n- Stage 1: 576x320, 8 steps -> latent x2 -> stage 2: 1152x640, 3 steps.\n- Audio is decoded per scene, so dialogue and effects stay in the final video.\n\n## Measured\n\n30 s clip: about 8 min total on this hardware.\n\n## Known behaviour\n\n- **Scene joins are cuts.** MSR conditioning overrides the `LTXVAddGuide` first-frame pin\n  (tested both orders: 12-17 dB vs 34 dB without MSR). Crossfade in post if unwanted.\n- **Audio is one mixed track** - voice, effects and ambience together. No stems.\n- **Negative prompt is inert** at `video_cfg = audio_cfg = 1.0`: CFG at 1.0 cancels the\n  uncond branch. Raise both to ~1.4 if you want negatives to act, and expect a harsher look.\n- **Stage-2 MSR guide must receive the original conditioning.** Feeding the output of\n  `LTXVCropGuides` crashes with `guide_attention_entries ... NoneType`.\n"
+              "# LTX 2.5 MSR - 3-scene story (30 s)\n\nLTX 2.5 MSR (Multiple-Subject-Reference) story video: 3 scenes with adjustable per-scene duration (default 10 s each),\n1152x640, on 8 GB VRAM / 32 GB RAM.\n\n## Requires\n\n- `ComfyUI-LTX2.5-MSR` node pack in `custom_nodes/`\n- `LTX-2.5-Licon-MSR-V2.safetensors` in `models/loras/ltx2.5/`\n- LTX 2.5 int8 transformer + int8 Gemma encoder + conv video VAE + audio VAE + latent x2 upscaler\n\nThe LoRA patches the int8-convrot transformer correctly; no Q4 GGUF needed.\n\n## Use\n\n1. **Scene keyframes** - one image per scene.\n2. **Reference image** - a neutral portrait of the subject. Do NOT use a scene image:\n   MSR references its background too, and it will leak into every scene.\n3. **Prompt per scene** - start with \"Image 1 shows ...\" so the MSR slot resolves, and keep the\n   character description identical across scenes. Keep dialogue to 1-2 short lines per scene.\n4. **Negative prompt** - ignored while `video_cfg = 1.0` (see below). Harmless to leave.\n5. **Seed** - one value drives every scene.\n\nEverything except the items below lives inside the subgraph - double click it only\nif you want to change advanced settings.\n\n## How it works\n\n- The reference image goes to `pic1` on the MSR guide, applied at both stages.\n- Scene N starts at the previous scene's last frame and ends at keyframe N+1.\n  The last scene ends free.\n- Stage 1: 576x320, 8 steps -> latent x2 -> stage 2: 1152x640, 3 steps.\n- Audio is decoded per scene, so dialogue and effects stay in the final video.\n\n## Measured\n\n30 s clip: about 8 min total on this hardware.\n\n## Known behaviour\n\n- **Scene joins are cuts.** MSR conditioning overrides the `LTXVAddGuide` first-frame pin\n  (tested both orders: 12-17 dB vs 34 dB without MSR). Crossfade in post if unwanted.\n- **Audio is one mixed track** - voice, effects and ambience together. No stems.\n- **Negative prompt is inert** at `video_cfg = audio_cfg = 1.0`: CFG at 1.0 cancels the\n  uncond branch. Raise both to ~1.4 if you want negatives to act, and expect a harsher look.\n- **Stage-2 MSR guide must receive the original conditioning.** Feeding the output of\n  `LTXVCropGuides` crashes with `guide_attention_entries ... NoneType`.\n"
             ],
             "widgets_values_named": {
               "text": "# LTX 2.5 MSR - 3-scene story (30 s)\n\nLTX 2.5 MSR (Multiple-Subject-Reference) story video: 3 scenes x 10 s = 30 s,\n1152x640, on 8 GB VRAM / 32 GB RAM.\n\n## Requires\n\n- `ComfyUI-LTX2.5-MSR` node pack in `custom_nodes/`\n- `LTX-2.5-Licon-MSR-V2.safetensors` in `models/loras/ltx2.5/`\n- LTX 2.5 int8 transformer + int8 Gemma encoder + conv video VAE + audio VAE + latent x2 upscaler\n\nThe LoRA patches the int8-convrot transformer correctly; no Q4 GGUF needed.\n\n## Use\n\n1. **Scene keyframes** - one image per scene.\n2. **Reference image** - a neutral portrait of the subject. Do NOT use a scene image:\n   MSR references its background too, and it will leak into every scene.\n3. **Prompt per scene** - start with \"Image 1 shows ...\" so the MSR slot resolves, and keep the\n   character description identical across scenes. Keep dialogue to 1-2 short lines per scene.\n4. **Negative prompt** - ignored while `video_cfg = 1.0` (see below). Harmless to leave.\n5. **Seed** - one value drives every scene.\n\nEverything except the items below lives inside the subgraph - double click it only\nif you want to change advanced settings.\n\n## How it works\n\n- The reference image goes to `pic1` on the MSR guide, applied at both stages.\n- Scene N starts at the previous scene's last frame and ends at keyframe N+1.\n  The last scene ends free.\n- Stage 1: 576x320, 8 steps -> latent x2 -> stage 2: 1152x640, 3 steps.\n- Audio is decoded per scene, so dialogue and effects stay in the final video.\n\n## Measured\n\n30 s clip: about 8 min total on this hardware.\n\n## Known behaviour\n\n- **Scene joins are cuts.** MSR conditioning overrides the `LTXVAddGuide` first-frame pin\n  (tested both orders: 12-17 dB vs 34 dB without MSR). Crossfade in post if unwanted.\n- **Audio is one mixed track** - voice, effects and ambience together. No stems.\n- **Negative prompt is inert** at `video_cfg = audio_cfg = 1.0`: CFG at 1.0 cancels the\n  uncond branch. Raise both to ~1.4 if you want negatives to act, and expect a harsher look.\n- **Stage-2 MSR guide must receive the original conditioning.** Feeding the output of\n  `LTXVCropGuides` crashes with `guide_attention_entries ... NoneType`.\n"
             },
             "color": "#432",
             "bgcolor": "#653"
+          },
+          {
+            "id": 10004,
+            "type": "ComfyMathExpression",
+            "pos": [
+              3400,
+              1840
+            ],
+            "size": [
+              210,
+              150
+            ],
+            "flags": {},
+            "mode": 0,
+            "order": 94,
+            "inputs": [
+              {
+                "localized_name": "a",
+                "name": "values.a",
+                "type": "FLOAT,INT,BOOLEAN",
+                "link": 227
+              },
+              {
+                "localized_name": "b",
+                "name": "values.b",
+                "shape": 7,
+                "type": "FLOAT,INT,BOOLEAN",
+                "link": null
+              },
+              {
+                "localized_name": "c",
+                "name": "values.c",
+                "shape": 7,
+                "type": "FLOAT,INT,BOOLEAN",
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "FLOAT",
+                "name": "FLOAT",
+                "type": "FLOAT",
+                "links": []
+              },
+              {
+                "localized_name": "INT",
+                "name": "INT",
+                "type": "INT",
+                "links": [
+                  228
+                ]
+              },
+              {
+                "localized_name": "BOOL",
+                "name": "BOOL",
+                "type": "BOOLEAN",
+                "links": []
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "ComfyMathExpression"
+            },
+            "widgets_values": [
+              "a*24"
+            ]
+          },
+          {
+            "id": 10005,
+            "type": "ComfyMathExpression",
+            "pos": [
+              6700,
+              1840
+            ],
+            "size": [
+              210,
+              150
+            ],
+            "flags": {},
+            "mode": 0,
+            "order": 95,
+            "inputs": [
+              {
+                "localized_name": "a",
+                "name": "values.a",
+                "type": "FLOAT,INT,BOOLEAN",
+                "link": 231
+              },
+              {
+                "localized_name": "b",
+                "name": "values.b",
+                "shape": 7,
+                "type": "FLOAT,INT,BOOLEAN",
+                "link": null
+              },
+              {
+                "localized_name": "c",
+                "name": "values.c",
+                "shape": 7,
+                "type": "FLOAT,INT,BOOLEAN",
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "FLOAT",
+                "name": "FLOAT",
+                "type": "FLOAT",
+                "links": []
+              },
+              {
+                "localized_name": "INT",
+                "name": "INT",
+                "type": "INT",
+                "links": [
+                  232
+                ]
+              },
+              {
+                "localized_name": "BOOL",
+                "name": "BOOL",
+                "type": "BOOLEAN",
+                "links": []
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "ComfyMathExpression"
+            },
+            "widgets_values": [
+              "a*24"
+            ]
           }
         ],
         "groups": [],
@@ -8880,6 +9087,86 @@
             "target_id": 89,
             "target_slot": 1,
             "type": "LATENT"
+          },
+          {
+            "id": 225,
+            "origin_id": -10,
+            "origin_slot": 9,
+            "target_id": 15,
+            "target_slot": 2,
+            "type": "INT"
+          },
+          {
+            "id": 226,
+            "origin_id": -10,
+            "origin_slot": 9,
+            "target_id": 16,
+            "target_slot": 1,
+            "type": "INT"
+          },
+          {
+            "id": 227,
+            "origin_id": -10,
+            "origin_slot": 9,
+            "target_id": 10004,
+            "target_slot": 0,
+            "type": "INT"
+          },
+          {
+            "id": 228,
+            "origin_id": 10004,
+            "origin_slot": 1,
+            "target_id": 41,
+            "target_slot": 1,
+            "type": "INT"
+          },
+          {
+            "id": 229,
+            "origin_id": -10,
+            "origin_slot": 10,
+            "target_id": 45,
+            "target_slot": 2,
+            "type": "INT"
+          },
+          {
+            "id": 230,
+            "origin_id": -10,
+            "origin_slot": 10,
+            "target_id": 46,
+            "target_slot": 1,
+            "type": "INT"
+          },
+          {
+            "id": 231,
+            "origin_id": -10,
+            "origin_slot": 10,
+            "target_id": 10005,
+            "target_slot": 0,
+            "type": "INT"
+          },
+          {
+            "id": 232,
+            "origin_id": 10005,
+            "origin_slot": 1,
+            "target_id": 71,
+            "target_slot": 1,
+            "type": "INT"
+          },
+          {
+            "id": 233,
+            "origin_id": -10,
+            "origin_slot": 11,
+            "target_id": 75,
+            "target_slot": 2,
+            "type": "INT"
+          },
+          {
+            "id": 234,
+            "origin_id": -10,
+            "origin_slot": 11,
+            "target_id": 76,
+            "target_slot": 1,
+            "type": "INT"
           }
         ],
         "extra": {}

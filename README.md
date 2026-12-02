@@ -108,7 +108,8 @@ Then restart ComfyUI so the MSR node pack and LoRA are registered.
 
 1. Open `ltx25_msr_story_3scene_30s`.
 2. The four images are already set: `people/scene1-3.png` and `people/msr_reference.png`.
-3. Edit the three prompts if you want a different story.
+3. Edit the three prompts if you want a different story, and set a **duration in seconds
+   per scene** (default 10). Total runtime is the sum of the scenes.
 4. Optional: negative prompt and seed (one seed drives all scenes).
 5. Queue.
 
@@ -182,6 +183,8 @@ VAE decode + audio decode -> CreateVideo -> concatenate 3 scenes
 ```
 
 - Scene N starts at the previous scene's last frame (`ImageFromBatch`, index `frames - 1`) and ends at keyframe N+1. Scene 3 ends free.
+- Each scene's frame count is `duration × 24 + 1`, driven by its exposed duration input, so every
+  `8n + 1` LTX grid stays valid for any whole-second duration.
 - The MSR guide is applied at **both** stages, as the LoRA expects.
 - Audio is decoded per scene with `LTXVAudioVAEDecode` and muxed by `CreateVideo`.
 
