@@ -31,9 +31,7 @@ SSD and are streamed during sampling; swap is zram (RAM-backed), not disk.
 
 - **MSR** encodes a reference portrait as tokens inside the video latent, so the two characters keep their identity across separate scenes.
 - Each scene **starts from the previous scene's last frame** and ends at the next keyframe image.
-- **Audio is generated at stage 1 and frozen before stage 2**, so spoken lines survive the
-  video refinement. Decoding stage-2 audio instead regenerates it in 3 steps and turns
-  speech into mush.
+- **Audio is decoded per scene**, so spoken lines and effects stay in the final video.
 - Scene joins are **cuts** (see Known behaviour).
 
 ---
@@ -185,8 +183,7 @@ VAE decode + audio decode -> CreateVideo -> concatenate 3 scenes
 
 - Scene N starts at the previous scene's last frame (`ImageFromBatch`, index `frames - 1`) and ends at keyframe N+1. Scene 3 ends free.
 - The MSR guide is applied at **both** stages, as the LoRA expects.
-- Audio is generated at stage 1, then frozen before stage 2 with `LTXVFreezeLatent`, so
-  the 8-step audio is what reaches `CreateVideo`. The stage-2 pass refines video only.
+- Audio is decoded per scene with `LTXVAudioVAEDecode` and muxed by `CreateVideo`.
 
 ---
 
@@ -194,6 +191,9 @@ VAE decode + audio decode -> CreateVideo -> concatenate 3 scenes
 
 - **Scene joins are cuts.** MSR conditioning overrides the `LTXVAddGuide` first-frame pin (tested in both orders: 12–17 dB PSNR across the seam, vs 34 dB without MSR). Crossfade in post if you want them smooth.
 - **Audio is one mixed track per scene** — voice, effects and ambience together. There are no stems, so a music bed has to sit under it or replace it.
+- **If speech sounds rough**, insert an `LTXVFreezeLatent` between the stage-1
+  `LTXVSeparateAVLatent` audio output and the second `LTXVConcatAVLatent`. That keeps the
+  8-step audio instead of letting the 3-step stage-2 pass regenerate it.
 - **The negative prompt is ignored** at `video_cfg = audio_cfg = 1.0`: CFG at 1.0 cancels the uncond branch. Raise both to ~1.4 if you want negatives to act, and expect a harsher look.
 - **Use a neutral portrait as the reference**, not a scene image. MSR references the background too, and it leaks into every scene.
 - **Editing the subgraph:** the stage-2 MSR guide must receive the original conditioning. Feeding it the output of `LTXVCropGuides` crashes with `guide_attention_entries ... NoneType`.
