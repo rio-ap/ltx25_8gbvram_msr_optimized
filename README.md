@@ -31,7 +31,9 @@ SSD and are streamed during sampling; swap is zram (RAM-backed), not disk.
 
 - **MSR** encodes a reference portrait as tokens inside the video latent, so the two characters keep their identity across separate scenes.
 - Each scene **starts from the previous scene's last frame** and ends at the next keyframe image.
-- **Audio is decoded per scene**, so spoken lines and effects stay in the final video.
+- **Audio is generated at stage 1 and frozen before stage 2**, so spoken lines survive the
+  video refinement. Decoding stage-2 audio instead regenerates it in 3 steps and turns
+  speech into mush.
 - Scene joins are **cuts** (see Known behaviour).
 
 ---
@@ -183,7 +185,8 @@ VAE decode + audio decode -> CreateVideo -> concatenate 3 scenes
 
 - Scene N starts at the previous scene's last frame (`ImageFromBatch`, index `frames - 1`) and ends at keyframe N+1. Scene 3 ends free.
 - The MSR guide is applied at **both** stages, as the LoRA expects.
-- Audio is decoded per scene with `LTXVAudioVAEDecode` and muxed by `CreateVideo`.
+- Audio is generated at stage 1, then frozen before stage 2 with `LTXVFreezeLatent`, so
+  the 8-step audio is what reaches `CreateVideo`. The stage-2 pass refines video only.
 
 ---
 
